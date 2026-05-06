@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LootVault — Game Economy Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lootvault.css">
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div id="modal-overlay" class="modal-overlay" onclick="closeModal()">
+
+  <div id="modal-add-player" class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">⚔ Add New Player</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Player ID</label>
+        <input type="number" id="add-player-id" class="form-input" placeholder="e.g. 5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="add-player-username" class="form-input" placeholder="e.g. StormBreaker">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Level</label>
+        <input type="number" id="add-player-level" class="form-input" value="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Starting Gold</label>
+        <input type="number" id="add-player-gold" class="form-input" value="1000">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="addPlayer()">Create Player</button>
+    </div>
+  </div>
+
+  <div id="modal-edit-player" class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">✏ Edit Player</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-player-id">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="edit-player-username" class="form-input" disabled style="opacity:0.5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Level</label>
+        <input type="number" id="edit-player-level" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Total Gold</label>
+        <input type="number" id="edit-player-gold" class="form-input">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="updatePlayer()">Save Changes</button>
+    </div>
+  </div>
+
+  <div id="modal-delete-player" class="modal modal-sm" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--rolled-back)">⚠ Delete Player</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);font-size:15px;line-height:1.6">Are you sure you want to delete <strong id="delete-player-name" style="color:var(--text-primary)"></strong>? This cannot be undone.</p>
+      <input type="hidden" id="delete-player-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger" onclick="deletePlayer()">Delete Player</button>
+    </div>
+  </div>
+
+  <div id="modal-trade" class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">⇄ Execute Trade</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Seller (Sender)</label>
+        <select id="trade-sender" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Buyer (Receiver)</label>
+        <select id="trade-receiver" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Item</label>
+        <select id="trade-item" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gold Amount</label>
+        <input type="number" id="trade-gold" class="form-input" placeholder="e.g. 500">
+      </div>
+      <div id="trade-warning" style="display:none;background:#1E0A0A;border:1px solid #3A1A1A;padding:10px 14px;font-size:13px;color:var(--rolled-back);margin-top:4px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="executeTrade()">Execute Trade</button>
+    </div>
+  </div>
+
+  <!-- Add Item Modal -->
+  <div id="modal-add-item" class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">◇ Add New Item</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Item ID</label>
+        <input type="number" id="add-item-id" class="form-input" placeholder="e.g. 6">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Item Name</label>
+        <input type="text" id="add-item-name" class="form-input" placeholder="e.g. Frost Bow">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select id="add-item-type" class="form-select">
+          <option value="Weapon">Weapon</option>
+          <option value="Armor">Armor</option>
+          <option value="Potion">Potion</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rarity</label>
+        <select id="add-item-rarity" class="form-select">
+          <option value="Common">Common</option>
+          <option value="Uncommon">Uncommon</option>
+          <option value="Rare">Rare</option>
+          <option value="Epic">Epic</option>
+          <option value="Legendary">Legendary</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Base Value (Gold)</label>
+        <input type="number" id="add-item-value" class="form-input" placeholder="e.g. 750">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="addItem()">Create Item</button>
+    </div>
+  </div>
+
+  <!-- Delete Item Modal -->
+  <div id="modal-delete-item" class="modal modal-sm" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--rolled-back)">⚠ Delete Item</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);font-size:15px;line-height:1.6">Are you sure you want to delete <strong id="delete-item-name" style="color:var(--text-primary)"></strong>? This cannot be undone.</p>
+      <input type="hidden" id="delete-item-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger" onclick="deleteItem()">Delete Item</button>
+    </div>
+  </div>
+
+</div>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-title">⚔ LootVault</div>
+    <div class="logo-sub">Game Economy DB</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" onclick="navigate('dashboard', this)"><span class="nav-icon">◈</span> Dashboard</div>
+    <div class="nav-item" onclick="navigate('players', this)"><span class="nav-icon">◉</span> Players</div>
+    <div class="nav-item" onclick="navigate('items', this)"><span class="nav-icon">◇</span> Items</div>
+    <div class="nav-item" onclick="navigate('inventory', this)"><span class="nav-icon">▦</span> Inventory</div>
+    <div class="nav-label">Logs</div>
+    <div class="nav-item" onclick="navigate('trades', this)"><span class="nav-icon">⇄</span> Trade Logs</div>
+    <div class="nav-item" onclick="navigate('database', this)"><span class="nav-icon">⬡</span> DB Info</div>
+  </nav>
+  <div class="sidebar-footer">COSC 4120 · Oracle APEX<br>Akhmadjon Erkinov</div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="topbar-title">DASHBOARD</div>
+    <div class="topbar-right">
+      <span><span class="status-dot"></span><span id="connection-label">Connecting...</span></span>
+      <span style="color:var(--text-dim)">|</span>
+      <span>06-MAY-2026</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Players</div><div class="stat-value" id="stat-players">—</div><div class="stat-sub">Active accounts</div></div>
+        <div class="stat-card"><div class="stat-label">Economy Gold</div><div class="stat-value" id="stat-gold">—</div><div class="stat-sub">Across all wallets</div></div>
+        <div class="stat-card"><div class="stat-label">Trades Executed</div><div class="stat-value" id="stat-trades">—</div><div class="stat-sub" id="stat-trades-sub">loading...</div></div>
+        <div class="stat-card"><div class="stat-label">Items in World</div><div class="stat-value" id="stat-items">—</div><div class="stat-sub">Across all item types</div></div>
+      </div>
+      <div class="section-header">
+        <div class="section-title">Recent Trades</div>
+        <div class="section-line"></div>
+        <button class="btn-action" onclick="openTradeModal()">⇄ Execute Trade</button>
+      </div>
+      <div class="table-wrap">
+        <div class="trade-timeline" id="trades-timeline" style="padding:4px 20px;"></div>
+      </div>
+      <div class="section-header" style="margin-top:8px">
+        <div class="section-title">Top Players by Gold</div>
+        <div class="section-line"></div>
+        <button class="btn-action" onclick="openModal('modal-add-player')">+ Add Player</button>
+      </div>
+      <div class="players-grid" id="dashboard-players-grid"></div>
+    </div>
+
+    <!-- PLAYERS -->
+    <div class="page" id="page-players">
+      <div class="section-header">
+        <div class="section-title">Players Registry</div>
+        <div class="section-line"></div>
+        <button class="btn-action" onclick="openModal('modal-add-player')">+ Add Player</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Player ID</th><th>Username</th><th>Level</th><th>Total Gold</th><th>Items</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="players-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ITEMS -->
+    <div class="page" id="page-items">
+      <div class="section-header">
+        <div class="section-title">Item Registry</div>
+        <div class="section-line"></div>
+        <button class="btn-action" onclick="openModal('modal-add-item')">+ Add Item</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Item ID</th><th>Name</th><th>Type</th><th>Rarity</th><th>Base Value</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="items-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="page" id="page-inventory">
+      <div class="section-header">
+        <div class="section-title">Player Inventories</div>
+        <div class="section-line"></div>
+      </div>
+      <div class="inv-grid" id="inventory-grid"></div>
+    </div>
+
+    <!-- TRADE LOGS -->
+    <div class="page" id="page-trades">
+      <div class="section-header">
+        <div class="section-title">Trade Logs</div>
+        <div class="section-line"></div>
+        <button class="btn-action" onclick="openTradeModal()">⇄ Execute Trade</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Trade ID</th><th>Seller</th><th>Buyer</th><th>Item</th><th>Gold</th><th>Time</th><th>Status</th></tr>
+          </thead>
+          <tbody id="trades-tbody"></tbody>
+        </table>
+      </div>
+      <div style="padding:16px 20px;background:var(--bg-card);border:1px solid var(--border);border-top:none;font-size:13px;color:var(--text-secondary);">
+        All trades use a PL/SQL <strong style="color:var(--gold)">BEGIN...COMMIT...EXCEPTION...ROLLBACK</strong> block ensuring ACID compliance. Gold balances update atomically.
+      </div>
+    </div>
+
+    <!-- DATABASE INFO -->
+    <div class="page" id="page-database">
+      <div class="section-header">
+        <div class="section-title">Database Information</div>
+        <div class="section-line"></div>
+      </div>
+      <div class="db-grid">
+        <div class="db-card">
+          <div class="db-card-title">Schema Overview</div>
+          <div class="db-row"><span class="db-key">Database</span><span class="db-val db-val-gold">Oracle APEX</span></div>
+          <div class="db-row"><span class="db-key">Schema</span><span class="db-val">WKSP_WMAD</span></div>
+          <div class="db-row"><span class="db-key">Tables</span><span class="db-val">4</span></div>
+          <div class="db-row"><span class="db-key">Foreign Keys</span><span class="db-val">6</span></div>
+          <div class="db-row"><span class="db-key">Normalization</span><span class="db-val db-val-gold">3NF</span></div>
+        </div>
+        <div class="db-card">
+          <div class="db-card-title">Table Record Counts</div>
+          <div class="db-row"><span class="db-key">PLAYERS</span><span class="db-val" id="db-count-players">—</span></div>
+          <div class="db-row"><span class="db-key">ITEMS</span><span class="db-val" id="db-count-items">—</span></div>
+          <div class="db-row"><span class="db-key">PLAYER_INVENTORY</span><span class="db-val" id="db-count-inventory">—</span></div>
+          <div class="db-row"><span class="db-key">TRADE_LOGS</span><span class="db-val" id="db-count-trades">—</span></div>
+        </div>
+        <div class="db-card">
+          <div class="db-card-title">Economy Statistics</div>
+          <div id="db-economy-rows"><div class="db-row"><span class="db-key" style="color:var(--text-dim)">Loading...</span></div></div>
+        </div>
+        <div class="db-card">
+          <div class="db-card-title">ACID Compliance</div>
+          <div class="db-row"><span class="db-key">Atomicity</span><span class="db-val db-val-gold">✓ PL/SQL Transactions</span></div>
+          <div class="db-row"><span class="db-key">Consistency</span><span class="db-val db-val-gold">✓ FK + CHECK Constraints</span></div>
+          <div class="db-row"><span class="db-key">Isolation</span><span class="db-val db-val-gold">✓ Exclusive Locks</span></div>
+          <div class="db-row"><span class="db-key">Durability</span><span class="db-val db-val-gold">✓ Oracle COMMIT</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="lootvault.js"></script>
+</body>
+</html>
